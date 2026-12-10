@@ -3,6 +3,7 @@ architectury {
 }
 
 repositories {
+    mavenLocal { content { includeVersion 'de.erdbeerbaerlp', 'dcintegration.common', rootProject.core_version } }
     maven { url "https://repo.erdbeerbaerlp.de/repository/maven-public/" }
 }
 configurations {
