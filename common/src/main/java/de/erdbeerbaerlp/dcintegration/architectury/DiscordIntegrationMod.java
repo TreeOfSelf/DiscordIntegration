@@ -277,16 +277,37 @@ public final class DiscordIntegrationMod {
         }
     }
 
-    // Plain text of a chat message, with each in-game [Link] tag (PandaColors: open-url click + the link as insertion) as its real link
+    // Text of a chat message for Discord: each in-game [Link] tag (PandaColors: open-url click + the link as insertion) as its real link,
+    // and bold/italic/underline/strikethrough (PandaColors turns *hi* **hi** __hi__ ~~hi~~ into styles) back as Discord markdown
     private static String textWithLinks(net.minecraft.network.chat.Component c) {
-        final StringBuilder out = new StringBuilder();
+        final java.util.List<String> texts = new java.util.ArrayList<>();
+        final java.util.List<String> marks = new java.util.ArrayList<>();
         c.visit((style, s) -> {
-            if (style.getClickEvent() instanceof net.minecraft.network.chat.ClickEvent.OpenUrl && style.getInsertion() != null && !style.getInsertion().isEmpty())
-                out.append(style.getInsertion());
-            else
-                out.append(s);
+            final String text;
+            final String mark;
+            if (style.getClickEvent() instanceof net.minecraft.network.chat.ClickEvent.OpenUrl && style.getInsertion() != null && !style.getInsertion().isEmpty()) {
+                text = style.getInsertion();
+                mark = "";
+            } else {
+                text = s;
+                mark = (style.isBold() ? "**" : "") + (style.isItalic() ? "*" : "") + (style.isUnderlined() ? "__" : "") + (style.isStrikethrough() ? "~~" : "");
+            }
+            if (text.isEmpty()) return java.util.Optional.empty();
+            final int last = texts.size() - 1;
+            if (last >= 0 && marks.get(last).equals(mark) && !mark.isEmpty()) texts.set(last, texts.get(last) + text);
+            else { texts.add(text); marks.add(mark); }
             return java.util.Optional.empty();
         }, net.minecraft.network.chat.Style.EMPTY);
+        final StringBuilder out = new StringBuilder();
+        for (int i = 0; i < texts.size(); i++) {
+            final String text = texts.get(i);
+            final String mark = marks.get(i);
+            final String trimmed = text.strip();
+            if (mark.isEmpty() || trimmed.isEmpty()) { out.append(text); continue; }
+            // Markdown needs the markers right against the text: spaces go outside
+            final int start = text.indexOf(trimmed);
+            out.append(text, 0, start).append(mark).append(trimmed).append(new StringBuilder(mark).reverse()).append(text.substring(start + trimmed.length()));
+        }
         return out.toString();
     }
 
