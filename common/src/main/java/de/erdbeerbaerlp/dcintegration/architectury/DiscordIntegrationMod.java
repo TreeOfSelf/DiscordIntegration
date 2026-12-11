@@ -277,6 +277,19 @@ public final class DiscordIntegrationMod {
         }
     }
 
+    // Plain text of a chat message, with each in-game [Link] tag (PandaColors: open-url click + the link as insertion) as its real link
+    private static String textWithLinks(net.minecraft.network.chat.Component c) {
+        final StringBuilder out = new StringBuilder();
+        c.visit((style, s) -> {
+            if (style.getClickEvent() instanceof net.minecraft.network.chat.ClickEvent.OpenUrl && style.getInsertion() != null && !style.getInsertion().isEmpty())
+                out.append(style.getInsertion());
+            else
+                out.append(s);
+            return java.util.Optional.empty();
+        }, net.minecraft.network.chat.Style.EMPTY);
+        return out.toString();
+    }
+
     public static PlayerChatMessage handleChatMessage(PlayerChatMessage message, ServerPlayer player) {
         if (DiscordIntegration.INSTANCE == null) return message;
         if(INSTANCE.getServerInterface().isPlayerVanish(player.getUUID())) return message;
@@ -289,7 +302,7 @@ public final class DiscordIntegrationMod {
         final PlayerChatMessage finalMessage = message;
         final MessageEmbed embed = MessageUtilsImpl.genItemStackEmbedIfAvailable(message.decoratedContent(), player.level());
         if (DiscordIntegration.INSTANCE != null) {
-            String text = message.decoratedContent().getString();
+            String text = textWithLinks(message.decoratedContent());
             if (DiscordIntegration.INSTANCE.callEvent((e) -> {
                 if (e instanceof ArchitecturyDiscordEventHandler) {
                     return ((ArchitecturyDiscordEventHandler) e).onMcChatMessage(finalMessage.decoratedContent(), player);
