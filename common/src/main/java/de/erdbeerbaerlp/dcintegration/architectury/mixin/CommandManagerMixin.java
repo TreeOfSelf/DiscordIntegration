@@ -2,7 +2,7 @@ package de.erdbeerbaerlp.dcintegration.architectury.mixin;
 
 import de.erdbeerbaerlp.dcintegration.architectury.DiscordIntegrationMod;
 import de.erdbeerbaerlp.dcintegration.architectury.util.MessageUtilsImpl;
-import com.mojang.brigadier.ParseResults;
+import net.minecraft.commands.ParseBox;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import dcshadow.net.kyori.adventure.text.serializer.gson.GsonComponentSerializer;
 import de.erdbeerbaerlp.dcintegration.architectury.util.SerializeComponentUtils;
@@ -39,8 +39,7 @@ import static de.erdbeerbaerlp.dcintegration.common.DiscordIntegration.INSTANCE;
 public class CommandManagerMixin {
 
     @Inject(method = "performCommand", cancellable = true, at = @At("HEAD"))
-    public void execute(ParseResults<CommandSourceStack> parseResults, String command, CallbackInfo ci) {
-        final CommandSourceStack source = parseResults.getContext().getSource();
+    private static void execute(CommandSourceStack source, ParseBox.Result parsed, String command, CallbackInfo ci) {
         String name = source.getTextName();
         command = command.replaceFirst(Pattern.quote("/"), "");
         if (DiscordIntegration.INSTANCE != null) {

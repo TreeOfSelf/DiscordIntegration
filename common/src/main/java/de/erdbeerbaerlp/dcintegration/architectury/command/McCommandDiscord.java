@@ -1,8 +1,10 @@
 package de.erdbeerbaerlp.dcintegration.architectury.command;
 
+import java.util.function.Predicate;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.server.level.ServerPlayer;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
-import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import de.erdbeerbaerlp.dcintegration.architectury.util.ServerInterface;
 import de.erdbeerbaerlp.dcintegration.common.DiscordIntegration;
 import de.erdbeerbaerlp.dcintegration.common.minecraftCommands.MCSubCommand;
@@ -15,7 +17,12 @@ import net.minecraft.network.chat.*;
 import java.net.URI;
 
 public class McCommandDiscord {
-    public McCommandDiscord(CommandDispatcher<CommandSourceStack> dispatcher) {
+    public static boolean isAllowed(Entity entity) {
+        return !(entity instanceof ServerPlayer player) || DiscordIntegration.INSTANCE == null || ((ServerInterface) DiscordIntegration.INSTANCE.getServerInterface())
+                .playerHasPermissions(player, MinecraftPermission.USER, MinecraftPermission.RUN_DISCORD_COMMAND);
+    }
+
+    public McCommandDiscord(CommandDispatcher<CommandSourceStack> dispatcher, Predicate<CommandSourceStack> requirement) {
         final LiteralArgumentBuilder<CommandSourceStack> l = Commands.literal("discord");
 
         if (Configuration.instance().ingameCommand.enabled) {
@@ -31,14 +38,7 @@ public class McCommandDiscord {
 
                 ctx.getSource().sendSuccess(() -> full, false);
                 return 0;
-            }).requires((s) -> {
-                try {
-                    return ((ServerInterface) DiscordIntegration.INSTANCE.getServerInterface())
-                            .playerHasPermissions(s.getPlayerOrException(), MinecraftPermission.USER, MinecraftPermission.RUN_DISCORD_COMMAND);
-                } catch (CommandSyntaxException e) {
-                    return true;
-                }
-            });
+            }).requires(requirement);
         }
 
         for (final MCSubCommand cmd : McCommandRegistry.getCommands()) {

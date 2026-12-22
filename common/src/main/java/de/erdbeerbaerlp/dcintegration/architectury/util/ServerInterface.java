@@ -1,7 +1,6 @@
 package de.erdbeerbaerlp.dcintegration.architectury.util;
 
 import de.erdbeerbaerlp.dcintegration.architectury.DiscordIntegrationMod;
-import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import dcshadow.com.vdurmont.emoji.EmojiParser;
 import dcshadow.net.kyori.adventure.text.Component;
 import dcshadow.net.kyori.adventure.text.TextComponent;
@@ -215,11 +214,7 @@ public class ServerInterface implements McServerInterface {
     @Override
     public void runMcCommand(String cmd, CompletableFuture<InteractionHook> cmdMsg, User user) {
         final DCCommandSender s = new DCCommandSender(cmdMsg, user);
-        try {
-            server.getCommands().getDispatcher().execute(cmd.trim(), s.createCommandSourceStack());
-        } catch (CommandSyntaxException e) {
-            s.sendSystemMessage(net.minecraft.network.chat.Component.literal(e.getMessage()));
-        }
+        server.getCommands().performPrefixedCommand(s.createCommandSourceStack(), cmd.trim());
     }
 
     @Override
@@ -268,12 +263,8 @@ public class ServerInterface implements McServerInterface {
     @Override
     public String runMCCommand(String cmd) {
         final DCCommandSender s = new DCCommandSender();
-        try {
-            server.getCommands().getDispatcher().execute(cmd.trim(), s.createCommandSourceStack());
-            return s.message.toString();
-        } catch (CommandSyntaxException e) {
-            return e.getMessage();
-        }
+        server.getCommands().performPrefixedCommand(s.createCommandSourceStack(), cmd.trim());
+        return s.message.toString();
     }
 
     @Override

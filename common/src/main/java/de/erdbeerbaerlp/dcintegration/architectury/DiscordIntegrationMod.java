@@ -8,7 +8,6 @@ import de.erdbeerbaerlp.dcintegration.architectury.util.DiscordMutes;
 import dcshadow.net.kyori.adventure.text.Component;
 import dcshadow.net.kyori.adventure.text.serializer.gson.GsonComponentSerializer;
 import de.erdbeerbaerlp.dcintegration.architectury.api.ArchitecturyDiscordEventHandler;
-import de.erdbeerbaerlp.dcintegration.architectury.command.McCommandDiscord;
 import de.erdbeerbaerlp.dcintegration.architectury.metrics.Metrics;
 import de.erdbeerbaerlp.dcintegration.architectury.util.SerializeComponentUtils;
 import de.erdbeerbaerlp.dcintegration.architectury.util.MessageUtilsImpl;
@@ -93,7 +92,6 @@ public final class DiscordIntegrationMod {
             }
         } catch (InterruptedException | NullPointerException ignored) {
         }
-        new McCommandDiscord(minecraftServer.getCommands().getDispatcher());
         DiscordMutes.load();
     }
 
@@ -282,7 +280,7 @@ public final class DiscordIntegrationMod {
     private static String textWithLinks(net.minecraft.network.chat.Component c) {
         final java.util.List<String> texts = new java.util.ArrayList<>();
         final java.util.List<String> marks = new java.util.ArrayList<>();
-        c.visit((style, s) -> {
+        c.visitUnbounded((style, s) -> {
             final String text;
             final String mark;
             if (style.getClickEvent() instanceof net.minecraft.network.chat.ClickEvent.OpenUrl && style.getInsertion() != null && !style.getInsertion().isEmpty()) {
